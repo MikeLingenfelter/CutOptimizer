@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wood & Steel Workshoppe - Cut Optimizer</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --wood-dark: #2c1810;
+            --wood-medium: #5d4037;
+            --wood-light: #8d6e63;
+            --steel-dark: #37474f;
+            --steel-light: #78909c;
+            --steel-blue: #546e7a;
+            --accent-rust: #d84315;
+            --accent-gold: #ffc107;
+            --bg-paper: #f5f1ed;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666;
+        }
+
+        body {
+            font-family: 'Crimson Text', serif;
+            background: linear-gradient(135deg, var(--bg-paper) 0%, #e8dfd6 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-attachment: fixed;
+        }
+
+        /* Decorative background texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.01) 2px, rgba(0,0,0,0.01) 4px),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.01) 2px, rgba(0,0,0,0.01) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Header Styles */
+        .app-header {
+            background: linear-gradient(135deg, var(--wood-dark) 0%, var(--wood-medium) 100%);
+            border-bottom: 4px solid var(--accent-rust);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-main {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.2rem;
+            color: var(--bg-paper);
+            letter-spacing: 2px;
+            line-height: 1;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .logo-sub {
+            font-family: 'Crimson Text', serif;
+            font-size: 1rem;
+            color: var(--accent-gold);
+            font-style: italic;
+            letter-spacing: 1px;
+            margin-top: 0.25rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            color: var(--bg-paper);
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .admin-badge {
+            background: var(--accent-gold);
+            color: var(--wood-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Crimson Text', serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: var(--accent-rust);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #bf360c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(216, 67, 21, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--steel-blue);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: var(--steel-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(84, 110, 122, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--wood-dark);
+            border: 2px solid var(--wood-dark);
+        }
+
+        .btn-outline:hover {
+            background: var(--wood-dark);
+            color: white;
+        }
+
+        .btn-danger {
+            background: #c62828;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #b71c1c;
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* Login Screen */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 200px);
+        }
+
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 450px;
+            border-top: 4px solid var(--accent-rust);
+        }
+
+        .login-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--wood-dark);
+            letter-spacing: 1px;
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.875rem;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Crimson Text', serif;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-rust);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--wood-light);
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            font-family: 'Crimson Text', serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tab:hover {
+            color: var(--wood-dark);
+        }
+
+        .tab.active {
+            color: var(--accent-rust);
+            border-bottom-color: var(--accent-rust);
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--steel-blue);
+        }
+
+        .card-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--wood-dark);
+            letter-spacing: 1px;
+        }
+
+        /* Table Styles */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        thead {
+            background: var(--wood-dark);
+            color: white;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+        }
+
+        th:first-child {
+            border-top-left-radius: 4px;
+        }
+
+        th:last-child {
+            border-top-right-radius: 4px;
+        }
+
+        td {
+            padding: 0.875rem 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        tbody tr:last-child td:first-child {
+            border-bottom-left-radius: 4px;
+        }
+
+        tbody tr:last-child td:last-child {
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Action Buttons in Table */
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+            border-top: 4px solid var(--accent-rust);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            color: var(--wood-dark);
+            letter-spacing: 1px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 0.25rem;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: var(--accent-rust);
+        }
+
+        /* Cutting Plan Visualization */
+        .cutting-plan {
+            margin-top: 2rem;
+        }
+
+        .lumber-sheet {
+            background: white;
+            border: 3px solid var(--wood-dark);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--wood-light);
+        }
+
+        .sheet-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            color: var(--wood-dark);
+            letter-spacing: 1px;
+        }
+
+        .sheet-info {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .svg-container {
+            background: #fafafa;
+            border: 2px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .cut-piece {
+            stroke: var(--wood-dark);
+            stroke-width: 2;
+            transition: all 0.3s;
+        }
+
+        .cut-piece:hover {
+            filter: brightness(0.9);
+            stroke-width: 3;
+        }
+
+        /* Statistics */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--steel-blue) 0%, var(--steel-dark) 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .stat-value {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.5rem;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Alert Messages */
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            border-left: 4px solid;
+        }
+
+        .alert-error {
+            background: #ffebee;
+            border-left-color: #c62828;
+            color: #b71c1c;
+        }
+
+        .alert-success {
+            background: #e8f5e9;
+            border-left-color: #388e3c;
+            color: #2e7d32;
+        }
+
+        .alert-warning {
+            background: #fff3e0;
+            border-left-color: var(--accent-rust);
+            color: #e64a19;
+        }
+
+        /* File Input */
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: var(--steel-blue);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: var(--steel-dark);
+            transform: translateY(-2px);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--accent-rust);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab {
+                padding: 0.75rem 1rem;
+                font-size: 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Smooth Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 0.75rem;
+            align-items: end;
+            margin-bottom: 0.75rem;
+        }
+
+        .parts-list, .lumber-list {
+            margin-top: 1rem;
+        }
+
+        .list-item {
+            background: #f5f5f5;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .list-item:hover {
+            background: #eeeeee;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // API Configuration
+        const API_BASE = 'http://localhost:5000/api';
+
+        // Utility Functions
+        const api = {
+            login: async (username, password) => {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                return response.json();
+            },
+            register: async (token, username, password, isAdmin) => {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ username, password, is_admin: isAdmin })
+                });
+                return response.json();
+            },
+            getUsers: async (token) => {
+                const response = await fetch(`${API_BASE}/users`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                return response.json();
+            },
+            deleteUser: async (token, userId) => {
+                const response = await fetch(`${API_BASE}/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                return response.json();
+            },
+            getProjects: async (token) => {
+                const response = await fetch(`${API_BASE}/projects`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                return response.json();
+            },
+            getProject: async (token, projectId) => {
+                const response = await fetch(`${API_BASE}/projects/${projectId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                return response.json();
+            },
+            createProject: async (token, data) => {
+                const response = await fetch(`${API_BASE}/projects`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                return response.json();
+            },
+            updateProject: async (token, projectId, data) => {
+                const response = await fetch(`${API_BASE}/projects/${projectId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                return response.json();
+            },
+            deleteProject: async (token, projectId) => {
+                const response = await fetch(`${API_BASE}/projects/${projectId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                return response.json();
+            },
+            optimize: async (token, data) => {
+                const response = await fetch(`${API_BASE}/optimize`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                return response.json();
+            },
+            downloadPDF: (token, projectId) => {
+                window.open(`${API_BASE}/projects/${projectId}/pdf?token=${token}`, '_blank');
+            }
+        };
+
+        // CSV Parser
+        const parseCSV = (text) => {
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            return lines.slice(1).map(line => {
+                const values = line.split(',').map(v => v.trim());
+                const obj = {};
+                headers.forEach((header, i) => {
+                    obj[header] = values[i];
+                });
+                return obj;
+            });
+        };
+
+        // Login Component
+        function Login({ onLogin }) {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setError('');
+                setLoading(true);
+
+                try {
+                    const data = await api.login(username, password);
+                    if (data.token) {
+                        onLogin(data.token, data.user);
+                    } else {
+                        setError(data.message || 'Login failed');
+                    }
+                } catch (err) {
+                    setError('Connection error. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="login-container fade-in">
+                    <div className="login-box">
+                        <h1 className="login-title">Wood & Steel Workshoppe</h1>
+                        <p className="login-subtitle">Cut Optimizer - Login</p>
+                        
+                        {error && <div className="alert alert-error">{error}</div>}
+                        
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label className="form-label">Username</label>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    required
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Password</label>
+                                <input
+                                    type="password"
+                                    className="form-input"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                />
+                            </div>
+                            <button type="submit" className="btn btn-primary" style={{width: '100%'}} disabled={loading}>
+                                {loading ? 'Logging in...' : 'Login'}
+                            </button>
+                        </form>
+                        
+                        <div style={{marginTop: '1.5rem', padding: '1rem', background: '#f5f5f5', borderRadius: '4px'}}>
+                            <p style={{fontSize: '0.9rem', color: 'var(--text-secondary)'}}>
+                                <strong>Default Login:</strong><br/>
+                                Username: admin<br/>
+                                Password: admin123
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // User Management Component
+        function UserManagement({ token, currentUser }) {
+            const [users, setUsers] = useState([]);
+            const [showModal, setShowModal] = useState(false);
+            const [newUsername, setNewUsername] = useState('');
+            const [newPassword, setNewPassword] = useState('');
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [message, setMessage] = useState(null);
+
+            useEffect(() => {
+                loadUsers();
+            }, []);
+
+            const loadUsers = async () => {
+                try {
+                    const data = await api.getUsers(token);
+                    setUsers(data);
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to load users' });
+                }
+            };
+
+            const handleCreateUser = async (e) => {
+                e.preventDefault();
+                try {
+                    const result = await api.register(token, newUsername, newPassword, isAdmin);
+                    setMessage({ type: 'success', text: result.message });
+                    setShowModal(false);
+                    setNewUsername('');
+                    setNewPassword('');
+                    setIsAdmin(false);
+                    loadUsers();
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to create user' });
+                }
+            };
+
+            const handleDeleteUser = async (userId) => {
+                if (!confirm('Are you sure you want to delete this user?')) return;
+                
+                try {
+                    const result = await api.deleteUser(token, userId);
+                    setMessage({ type: 'success', text: result.message });
+                    loadUsers();
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to delete user' });
+                }
+            };
+
+            return (
+                <div className="card fade-in">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem'}}>
+                        <h2 className="card-title">User Management</h2>
+                        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+                            Create User
+                        </button>
+                    </div>
+
+                    {message && (
+                        <div className={`alert alert-${message.type}`}>
+                            {message.text}
+                        </div>
+                    )}
+
+                    <div className="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.map(user => (
+                                    <tr key={user.id}>
+                                        <td>{user.username}</td>
+                                        <td>
+                                            {user.is_admin && <span className="admin-badge">Admin</span>}
+                                            {!user.is_admin && 'User'}
+                                        </td>
+                                        <td>{new Date(user.created_at).toLocaleDateString()}</td>
+                                        <td>
+                                            {user.id !== currentUser.id && (
+                                                <button 
+                                                    className="btn btn-danger btn-small"
+                                                    onClick={() => handleDeleteUser(user.id)}
+                                                >
+                                                    Delete
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {showModal && (
+                        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+                            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    <h3 className="modal-title">Create New User</h3>
+                                    <button className="close-btn" onClick={() => setShowModal(false)}>×</button>
+                                </div>
+                                <form onSubmit={handleCreateUser}>
+                                    <div className="form-group">
+                                        <label className="form-label">Username</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            value={newUsername}
+                                            onChange={(e) => setNewUsername(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Password</label>
+                                        <input
+                                            type="password"
+                                            className="form-input"
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer'}}>
+                                            <input
+                                                type="checkbox"
+                                                checked={isAdmin}
+                                                onChange={(e) => setIsAdmin(e.target.checked)}
+                                            />
+                                            <span>Admin User</span>
+                                        </label>
+                                    </div>
+                                    <div style={{display: 'flex', gap: '1rem', marginTop: '1.5rem'}}>
+                                        <button type="submit" className="btn btn-primary" style={{flex: 1}}>
+                                            Create
+                                        </button>
+                                        <button 
+                                            type="button" 
+                                            className="btn btn-outline" 
+                                            onClick={() => setShowModal(false)}
+                                            style={{flex: 1}}
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Cut Optimizer Component
+        function CutOptimizer({ token }) {
+            const [projects, setProjects] = useState([]);
+            const [currentProject, setCurrentProject] = useState(null);
+            const [projectName, setProjectName] = useState('');
+            const [parts, setParts] = useState([]);
+            const [lumber, setLumber] = useState([]);
+            const [kerf, setKerf] = useState(0.125);
+            const [cuttingPlan, setCuttingPlan] = useState(null);
+            const [message, setMessage] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            // Part input state
+            const [partName, setPartName] = useState('');
+            const [partWidth, setPartWidth] = useState('');
+            const [partLength, setPartLength] = useState('');
+            const [partQuantity, setPartQuantity] = useState('1');
+
+            // Lumber input state
+            const [lumberName, setLumberName] = useState('');
+            const [lumberWidth, setLumberWidth] = useState('');
+            const [lumberLength, setLumberLength] = useState('');
+            const [lumberQuantity, setLumberQuantity] = useState('1');
+
+            useEffect(() => {
+                loadProjects();
+            }, []);
+
+            const loadProjects = async () => {
+                try {
+                    const data = await api.getProjects(token);
+                    setProjects(data);
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to load projects' });
+                }
+            };
+
+            const handleAddPart = () => {
+                if (!partName || !partWidth || !partLength || !partQuantity) return;
+                
+                setParts([...parts, {
+                    name: partName,
+                    width: parseFloat(partWidth),
+                    length: parseFloat(partLength),
+                    quantity: parseInt(partQuantity)
+                }]);
+                
+                setPartName('');
+                setPartWidth('');
+                setPartLength('');
+                setPartQuantity('1');
+            };
+
+            const handleAddLumber = () => {
+                if (!lumberName || !lumberWidth || !lumberLength || !lumberQuantity) return;
+                
+                setLumber([...lumber, {
+                    name: lumberName,
+                    width: parseFloat(lumberWidth),
+                    length: parseFloat(lumberLength),
+                    quantity: parseInt(lumberQuantity)
+                }]);
+                
+                setLumberName('');
+                setLumberWidth('');
+                setLumberLength('');
+                setLumberQuantity('1');
+            };
+
+            const handleImportPartsCSV = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = parseCSV(event.target.result);
+                        const importedParts = data.map(row => ({
+                            name: row.name || row.Name,
+                            width: parseFloat(row.width || row.Width),
+                            length: parseFloat(row.length || row.Length),
+                            quantity: parseInt(row.quantity || row.Quantity || 1)
+                        }));
+                        setParts([...parts, ...importedParts]);
+                        setMessage({ type: 'success', text: `Imported ${importedParts.length} parts` });
+                    } catch (err) {
+                        setMessage({ type: 'error', text: 'Failed to parse CSV file' });
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            const handleImportLumberCSV = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = parseCSV(event.target.result);
+                        const importedLumber = data.map(row => ({
+                            name: row.name || row.Name,
+                            width: parseFloat(row.width || row.Width),
+                            length: parseFloat(row.length || row.Length),
+                            quantity: parseInt(row.quantity || row.Quantity || 1)
+                        }));
+                        setLumber([...lumber, ...importedLumber]);
+                        setMessage({ type: 'success', text: `Imported ${importedLumber.length} lumber pieces` });
+                    } catch (err) {
+                        setMessage({ type: 'error', text: 'Failed to parse CSV file' });
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            const handleOptimize = async () => {
+                if (parts.length === 0 || lumber.length === 0) {
+                    setMessage({ type: 'error', text: 'Please add parts and lumber' });
+                    return;
+                }
+
+                setLoading(true);
+                try {
+                    const result = await api.optimize(token, { parts, lumber, kerf });
+                    setCuttingPlan(result);
+                    setMessage({ type: 'success', text: 'Optimization complete!' });
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Optimization failed' });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleSaveProject = async () => {
+                if (!projectName) {
+                    setMessage({ type: 'error', text: 'Please enter a project name' });
+                    return;
+                }
+
+                try {
+                    if (currentProject) {
+                        await api.updateProject(token, currentProject.id, {
+                            name: projectName,
+                            parts,
+                            lumber,
+                            kerf,
+                            cutting_plan: cuttingPlan
+                        });
+                        setMessage({ type: 'success', text: 'Project updated' });
+                    } else {
+                        const result = await api.createProject(token, {
+                            name: projectName,
+                            parts,
+                            lumber,
+                            kerf,
+                            cutting_plan: cuttingPlan
+                        });
+                        setCurrentProject({ id: result.id, name: projectName });
+                        setMessage({ type: 'success', text: 'Project saved' });
+                    }
+                    loadProjects();
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to save project' });
+                }
+            };
+
+            const handleLoadProject = async (projectId) => {
+                try {
+                    const project = await api.getProject(token, projectId);
+                    setCurrentProject(project);
+                    setProjectName(project.name);
+                    setParts(project.parts);
+                    setLumber(project.lumber);
+                    setKerf(project.kerf);
+                    setCuttingPlan(project.cutting_plan);
+                    setMessage({ type: 'success', text: 'Project loaded' });
+                } catch (err) {
+                    setMessage({ type: 'error', text: 'Failed to load project' });
+                }
+            };
+
+            const handleNewProject = () => {
+                setCurrentProject(null);
+                setProjectName('');
+                setParts([]);
+                setLumber([]);
+                setKerf(0.125);
+                setCuttingPlan(null);
+            };
+
+            const handleDownloadPDF = () => {
+                if (!currentProject) {
+                    setMessage({ type: 'error', text: 'Please save the project first' });
+                    return;
+                }
+                api.downloadPDF(token, currentProject.id);
+            };
+
+            return (
+                <div className="fade-in">
+                    {message && (
+                        <div className={`alert alert-${message.type}`}>
+                            {message.text}
+                        </div>
+                    )}
+
+                    {/* Project Management */}
+                    <div className="card">
+                        <h2 className="card-title">Project</h2>
+                        <div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
+                            <input
+                                type="text"
+                                className="form-input"
+                                placeholder="Project Name"
+                                value={projectName}
+                                onChange={(e) => setProjectName(e.target.value)}
+                                style={{flex: '1', minWidth: '200px'}}
+                            />
+                            <button className="btn btn-primary" onClick={handleSaveProject}>
+                                {currentProject ? 'Update Project' : 'Save Project'}
+                            </button>
+                            <button className="btn btn-secondary" onClick={handleNewProject}>
+                                New Project
+                            </button>
+                        </div>
+
+                        {projects.length > 0 && (
+                            <div>
+                                <label className="form-label">Load Existing Project:</label>
+                                <select 
+                                    className="form-input" 
+                                    onChange={(e) => e.target.value && handleLoadProject(parseInt(e.target.value))}
+                                    value={currentProject?.id || ''}
+                                >
+                                    <option value="">Select a project...</option>
+                                    {projects.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Parts Input */}
+                    <div className="card">
+                        <h2 className="card-title">Parts List</h2>
+                        
+                        <div className="input-row">
+                            <div className="form-group">
+                                <label className="form-label">Part Name</label>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    value={partName}
+                                    onChange={(e) => setPartName(e.target.value)}
+                                    placeholder="e.g., Table Top"
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Width (in)</label>
+                                <input
+                                    type="number"
+                                    step="0.125"
+                                    className="form-input"
+                                    value={partWidth}
+                                    onChange={(e) => setPartWidth(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Length (in)</label>
+                                <input
+                                    type="number"
+                                    step="0.125"
+                                    className="form-input"
+                                    value={partLength}
+                                    onChange={(e) => setPartLength(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Quantity</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    className="form-input"
+                                    value={partQuantity}
+                                    onChange={(e) => setPartQuantity(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <button className="btn btn-primary" onClick={handleAddPart}>Add</button>
+                            </div>
+                        </div>
+
+                        <div style={{marginBottom: '1rem'}}>
+                            <div className="file-input-wrapper">
+                                <input 
+                                    type="file" 
+                                    accept=".csv" 
+                                    className="file-input"
+                                    onChange={handleImportPartsCSV}
+                                />
+                                <span className="file-input-label">Import from CSV</span>
+                            </div>
+                            <p style={{fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem'}}>
+                                CSV format: name,width,length,quantity
+                            </p>
+                        </div>
+
+                        <div className="parts-list">
+                            {parts.map((part, idx) => (
+                                <div key={idx} className="list-item">
+                                    <span>{part.name}: {part.width}" × {part.length}" (qty: {part.quantity})</span>
+                                    <button 
+                                        className="btn btn-danger btn-small"
+                                        onClick={() => setParts(parts.filter((_, i) => i !== idx))}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Lumber Input */}
+                    <div className="card">
+                        <h2 className="card-title">Lumber Inventory</h2>
+                        
+                        <div className="input-row">
+                            <div className="form-group">
+                                <label className="form-label">Lumber Name</label>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    value={lumberName}
+                                    onChange={(e) => setLumberName(e.target.value)}
+                                    placeholder="e.g., 4x8 Plywood"
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Width (in)</label>
+                                <input
+                                    type="number"
+                                    step="0.125"
+                                    className="form-input"
+                                    value={lumberWidth}
+                                    onChange={(e) => setLumberWidth(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Length (in)</label>
+                                <input
+                                    type="number"
+                                    step="0.125"
+                                    className="form-input"
+                                    value={lumberLength}
+                                    onChange={(e) => setLumberLength(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Quantity</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    className="form-input"
+                                    value={lumberQuantity}
+                                    onChange={(e) => setLumberQuantity(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <button className="btn btn-primary" onClick={handleAddLumber}>Add</button>
+                            </div>
+                        </div>
+
+                        <div style={{marginBottom: '1rem'}}>
+                            <div className="file-input-wrapper">
+                                <input 
+                                    type="file" 
+                                    accept=".csv" 
+                                    className="file-input"
+                                    onChange={handleImportLumberCSV}
+                                />
+                                <span className="file-input-label">Import from CSV</span>
+                            </div>
+                            <p style={{fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem'}}>
+                                CSV format: name,width,length,quantity
+                            </p>
+                        </div>
+
+                        <div className="lumber-list">
+                            {lumber.map((lbr, idx) => (
+                                <div key={idx} className="list-item">
+                                    <span>{lbr.name}: {lbr.width}" × {lbr.length}" (qty: {lbr.quantity})</span>
+                                    <button 
+                                        className="btn btn-danger btn-small"
+                                        onClick={() => setLumber(lumber.filter((_, i) => i !== idx))}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Kerf Setting */}
+                    <div className="card">
+                        <h2 className="card-title">Settings</h2>
+                        <div className="form-group">
+                            <label className="form-label">Cutting Kerf (inches)</label>
+                            <input
+                                type="number"
+                                step="0.001"
+                                className="form-input"
+                                value={kerf}
+                                onChange={(e) => setKerf(parseFloat(e.target.value))}
+                                style={{maxWidth: '200px'}}
+                            />
+                            <p style={{fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem'}}>
+                                Typical table saw kerf: 0.125" (1/8")
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Optimize Button */}
+                    <div style={{textAlign: 'center', marginBottom: '2rem'}}>
+                        <button 
+                            className="btn btn-primary" 
+                            onClick={handleOptimize}
+                            disabled={loading}
+                            style={{fontSize: '1.2rem', padding: '1rem 3rem'}}
+                        >
+                            {loading ? 'Optimizing...' : 'Generate Cutting Plan'}
+                        </button>
+                    </div>
+
+                    {loading && <div className="spinner"></div>}
+
+                    {/* Cutting Plan Display */}
+                    {cuttingPlan && (
+                        <div className="cutting-plan">
+                            {/* Statistics */}
+                            {cuttingPlan.statistics && (
+                                <div className="card">
+                                    <h2 className="card-title">Statistics</h2>
+                                    <div className="stats-grid">
+                                        <div className="stat-card">
+                                            <div className="stat-value">{cuttingPlan.statistics.efficiency.toFixed(1)}%</div>
+                                            <div className="stat-label">Efficiency</div>
+                                        </div>
+                                        <div className="stat-card">
+                                            <div className="stat-value">{cuttingPlan.statistics.lumber_used}</div>
+                                            <div className="stat-label">Sheets Used</div>
+                                        </div>
+                                        <div className="stat-card">
+                                            <div className="stat-value">{cuttingPlan.statistics.parts_placed}</div>
+                                            <div className="stat-label">Parts Placed</div>
+                                        </div>
+                                        <div className="stat-card">
+                                            <div className="stat-value">{cuttingPlan.statistics.total_waste.toFixed(0)}</div>
+                                            <div className="stat-label">Waste (sq in)</div>
+                                        </div>
+                                    </div>
+
+                                    {currentProject && (
+                                        <div style={{marginTop: '1.5rem', textAlign: 'center'}}>
+                                            <button className="btn btn-primary" onClick={handleDownloadPDF}>
+                                                Download PDF Report
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Unplaced Parts Warning */}
+                            {cuttingPlan.unplaced_parts && cuttingPlan.unplaced_parts.length > 0 && (
+                                <div className="alert alert-warning">
+                                    <strong>Warning:</strong> {cuttingPlan.unplaced_parts.length} parts could not be placed. You need more lumber!
+                                    <ul style={{marginTop: '0.5rem', marginLeft: '1.5rem'}}>
+                                        {cuttingPlan.unplaced_parts.map((part, idx) => (
+                                            <li key={idx}>{part.name}: {part.width}" × {part.length}"</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {/* Cutting Plans */}
+                            {cuttingPlan.cutting_plan && cuttingPlan.cutting_plan.map((sheet, idx) => (
+                                <CuttingSheet key={idx} sheet={sheet} index={idx} />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Cutting Sheet Visualization
+        function CuttingSheet({ sheet, index }) {
+            const scale = Math.min(600 / sheet.width, 400 / sheet.length);
+            const colors = ['#90caf9', '#a5d6a7', '#fff59d', '#ffab91', '#ce93d8', '#80cbc4'];
+
+            return (
+                <div className="lumber-sheet">
+                    <div className="sheet-header">
+                        <div>
+                            <div className="sheet-title">Sheet {index + 1}: {sheet.name}</div>
+                            <div className="sheet-info">
+                                Size: {sheet.width}" × {sheet.length}" | 
+                                Waste: {sheet.waste.toFixed(2)} sq in
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="svg-container">
+                        <svg 
+                            width={sheet.width * scale + 20} 
+                            height={sheet.length * scale + 20}
+                            style={{display: 'block', margin: '0 auto'}}
+                        >
+                            {/* Sheet outline */}
+                            <rect
+                                x={10}
+                                y={10}
+                                width={sheet.width * scale}
+                                height={sheet.length * scale}
+                                fill="none"
+                                stroke="var(--wood-dark)"
+                                strokeWidth="3"
+                            />
+
+                            {/* Cuts */}
+                            {sheet.cuts.map((cut, cutIdx) => (
+                                <g key={cutIdx}>
+                                    <rect
+                                        className="cut-piece"
+                                        x={10 + cut.x * scale}
+                                        y={10 + cut.y * scale}
+                                        width={cut.width * scale}
+                                        height={cut.length * scale}
+                                        fill={colors[cutIdx % colors.length]}
+                                        fillOpacity="0.7"
+                                    />
+                                    <text
+                                        x={10 + cut.x * scale + (cut.width * scale) / 2}
+                                        y={10 + cut.y * scale + (cut.length * scale) / 2}
+                                        textAnchor="middle"
+                                        dominantBaseline="middle"
+                                        fontSize="11"
+                                        fontFamily="JetBrains Mono, monospace"
+                                        fontWeight="500"
+                                        fill="var(--wood-dark)"
+                                    >
+                                        {cut.name}
+                                        {cut.rotated && ' (R)'}
+                                    </text>
+                                    <text
+                                        x={10 + cut.x * scale + (cut.width * scale) / 2}
+                                        y={10 + cut.y * scale + (cut.length * scale) / 2 + 15}
+                                        textAnchor="middle"
+                                        dominantBaseline="middle"
+                                        fontSize="9"
+                                        fontFamily="JetBrains Mono, monospace"
+                                        fill="var(--text-secondary)"
+                                    >
+                                        {cut.width.toFixed(2)}" × {cut.length.toFixed(2)}"
+                                    </text>
+                                </g>
+                            ))}
+                        </svg>
+                    </div>
+
+                    <div style={{marginTop: '1rem'}}>
+                        <strong style={{fontSize: '1.1rem'}}>Parts on this sheet:</strong>
+                        <div style={{marginTop: '0.5rem', display: 'grid', gap: '0.25rem'}}>
+                            {sheet.cuts.map((cut, idx) => (
+                                <div key={idx} style={{fontSize: '0.9rem', fontFamily: 'JetBrains Mono, monospace'}}>
+                                    • {cut.name}: {cut.width}" × {cut.length}"
+                                    {cut.rotated && ' (Rotated)'}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [token, setToken] = useState(localStorage.getItem('token'));
+            const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || 'null'));
+            const [activeTab, setActiveTab] = useState('optimizer');
+
+            const handleLogin = (newToken, userData) => {
+                setToken(newToken);
+                setUser(userData);
+                localStorage.setItem('token', newToken);
+                localStorage.setItem('user', JSON.stringify(userData));
+            };
+
+            const handleLogout = () => {
+                setToken(null);
+                setUser(null);
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            };
+
+            if (!token || !user) {
+                return <Login onLogin={handleLogin} />;
+            }
+
+            return (
+                <div className="app-container">
+                    <header className="app-header">
+                        <div className="header-content">
+                            <div className="logo">
+                                <div className="logo-main">WOOD & STEEL WORKSHOPPE</div>
+                                <div className="logo-sub">Cut Optimizer</div>
+                            </div>
+                            <div className="user-info">
+                                <span className="user-name">{user.username}</span>
+                                {user.is_admin && <span className="admin-badge">Admin</span>}
+                                <button className="btn btn-outline" onClick={handleLogout}>
+                                    Logout
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="main-content">
+                        <div className="tabs">
+                            <button 
+                                className={`tab ${activeTab === 'optimizer' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('optimizer')}
+                            >
+                                Cut Optimizer
+                            </button>
+                            {user.is_admin && (
+                                <button 
+                                    className={`tab ${activeTab === 'users' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('users')}
+                                >
+                                    User Management
+                                </button>
+                            )}
+                        </div>
+
+                        {activeTab === 'optimizer' && <CutOptimizer token={token} />}
+                        {activeTab === 'users' && user.is_admin && (
+                            <UserManagement token={token} currentUser={user} />
+                        )}
+                    </main>
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

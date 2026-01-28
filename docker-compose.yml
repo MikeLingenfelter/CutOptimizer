@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  cut-optimizer:
+    build: .
+    container_name: wood-steel-cut-optimizer
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persist database
+      - cut-optimizer-data:/app/data
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+    restart: unless-stopped
+    networks:
+      - cut-optimizer-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: cut-optimizer-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Uncomment for SSL certificates
+      # - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - cut-optimizer
+    restart: unless-stopped
+    networks:
+      - cut-optimizer-network
+    profiles:
+      - with-nginx
+
+volumes:
+  cut-optimizer-data:
+    driver: local
+
+networks:
+  cut-optimizer-network:
+    driver: bridge
