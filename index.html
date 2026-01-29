@@ -642,7 +642,7 @@
         const { useState, useEffect } = React;
 
         // API Configuration
-        const API_BASE = 'http://localhost:5000/api';
+        const API_BASE = '/api';  // Use relative URL for Docker compatibility
 
         // Utility Functions
         const api = {
@@ -730,8 +730,50 @@
                 });
                 return response.json();
             },
-            downloadPDF: (token, projectId) => {
-                window.open(`${API_BASE}/projects/${projectId}/pdf?token=${token}`, '_blank');
+            downloadPDF: async (token, projectId) => {
+                try {
+                    const response = await fetch(`${API_BASE}/projects/${projectId}/pdf`, {
+                        method: 'GET',
+                        headers: { 
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Failed to download PDF');
+                    }
+                    
+                    // Get filename from Content-Disposition header if available
+                    const contentDisposition = response.headers.get('Content-Disposition');
+                    let filename = `cutting_plan_${projectId}.pdf`;
+                    if (contentDisposition) {
+                        const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition);
+                        if (matches != null && matches[1]) {
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    }
+                    
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    
+                    // Cleanup
+                    setTimeout(() => {
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    }, 100);
+                    
+                    return true;
+                } catch (error) {
+                    console.error('PDF download error:', error);
+                    throw error;
+                }
             }
         };
 
@@ -1169,12 +1211,17 @@
                 setCuttingPlan(null);
             };
 
-            const handleDownloadPDF = () => {
+            const handleDownloadPDF = async () => {
                 if (!currentProject) {
                     setMessage({ type: 'error', text: 'Please save the project first' });
                     return;
                 }
-                api.downloadPDF(token, currentProject.id);
+                try {
+                    await api.downloadPDF(token, currentProject.id);
+                    setMessage({ type: 'success', text: 'PDF downloaded successfully' });
+                } catch (error) {
+                    setMessage({ type: 'error', text: 'Failed to download PDF: ' + error.message });
+                }
             };
 
             return (
@@ -1446,6 +1493,9 @@
                                             <button className="btn btn-primary" onClick={handleDownloadPDF}>
                                                 Download PDF Report
                                             </button>
+                                            <p style={{fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.75rem', fontStyle: 'italic'}}>
+                                                Note: If download doesn't work, try Firefox or Chrome, or disable Brave Shields
+                                            </p>
                                         </div>
                                     )}
                                 </div>

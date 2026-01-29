@@ -603,29 +603,78 @@ def export_pdf(current_user, project_id):
     c.save()
     
     buffer.seek(0)
-    return send_file(buffer, mimetype='application/pdf', 
-                    as_attachment=True, download_name=f'{project.name}_cutting_plan.pdf')
+    
+    # Create response with proper headers for better browser compatibility
+    response = send_file(
+        buffer, 
+        mimetype='application/pdf',
+        as_attachment=True, 
+        download_name=f'{project.name}_cutting_plan.pdf'
+    )
+    
+    # Add headers for better browser compatibility (especially Brave)
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = f'attachment; filename="{project.name}_cutting_plan.pdf"'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    
+    return response
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
     return jsonify({'status': 'healthy'})
 
+@app.route('/')
+def index():
+    return send_file('index.html')
+
 # Initialize database and create admin user
 def init_db():
-    with app.app_context():
-        db.create_all()
-        
-        # Create default admin if doesn't exist
-        if not User.query.filter_by(username='admin').first():
-            admin = User(
-                username='admin',
-                password_hash=generate_password_hash('admin123'),
-                is_admin=True
-            )
-            db.session.add(admin)
-            db.session.commit()
-            print("Default admin user created: username='admin', password='admin123'")
+    try:
+        with app.app_context():
+            # Ensure data directory exists
+            db_path = app.config['SQLALCHEMY_DATABASE_URI'].replace('sqlite:///', '')
+            db_dir = os.path.dirname(db_path)
+            if db_dir and not os.path.exists(db_dir):
+                os.makedirs(db_dir, exist_ok=True)
+                print(f"Created database directory: {db_dir}")
+            
+            # Create all tables
+            db.create_all()
+            print("Database tables created")
+            
+            # Create default admin if doesn't exist (with rollback on race condition)
+            try:
+                if not User.query.filter_by(username='admin').first():
+                    admin = User(
+                        username='admin',
+                        password_hash=generate_password_hash('admin123'),
+                        is_admin=True
+                    )
+                    db.session.add(admin)
+                    db.session.commit()
+                    print("Default admin user created: username='admin', password='admin123'")
+                else:
+                    print("Admin user already exists")
+            except Exception as e:
+                db.session.rollback()
+                # Check if it was just a race condition (user created by another worker)
+                if User.query.filter_by(username='admin').first():
+                    print("Admin user already exists (created by another worker)")
+                else:
+                    raise
+    except Exception as e:
+        print(f"Error initializing database: {e}")
+        import traceback
+        traceback.print_exc()
+
+# Initialize on import (for Gunicorn)
+try:
+    init_db()
+except Exception as e:
+    print(f"Failed to initialize database on import: {e}")
 
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True, host='0.0.0.0', port=5000)
