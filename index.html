@@ -633,6 +633,12 @@
         .list-item:hover {
             background: #eeeeee;
         }
+
+        .list-item.editing {
+            background: #e3f2fd;
+            border-left: 4px solid var(--accent-rust);
+            padding-left: 0.65rem;
+        }
     </style>
 </head>
 <body>
@@ -1038,12 +1044,14 @@
             const [partWidth, setPartWidth] = useState('');
             const [partLength, setPartLength] = useState('');
             const [partQuantity, setPartQuantity] = useState('1');
+            const [editingPartIndex, setEditingPartIndex] = useState(null);
 
             // Lumber input state
             const [lumberName, setLumberName] = useState('');
             const [lumberWidth, setLumberWidth] = useState('');
             const [lumberLength, setLumberLength] = useState('');
             const [lumberQuantity, setLumberQuantity] = useState('1');
+            const [editingLumberIndex, setEditingLumberIndex] = useState(null);
 
             useEffect(() => {
                 loadProjects();
@@ -1061,33 +1069,91 @@
             const handleAddPart = () => {
                 if (!partName || !partWidth || !partLength || !partQuantity) return;
                 
-                setParts([...parts, {
+                const partData = {
                     name: partName,
                     width: parseFloat(partWidth),
                     length: parseFloat(partLength),
                     quantity: parseInt(partQuantity)
-                }]);
+                };
                 
+                if (editingPartIndex !== null) {
+                    // Update existing part
+                    const updatedParts = [...parts];
+                    updatedParts[editingPartIndex] = partData;
+                    setParts(updatedParts);
+                    setEditingPartIndex(null);
+                } else {
+                    // Add new part
+                    setParts([...parts, partData]);
+                }
+                
+                // Clear form
                 setPartName('');
                 setPartWidth('');
                 setPartLength('');
                 setPartQuantity('1');
             };
+            
+            const handleEditPart = (index) => {
+                const part = parts[index];
+                setPartName(part.name);
+                setPartWidth(part.width.toString());
+                setPartLength(part.length.toString());
+                setPartQuantity(part.quantity.toString());
+                setEditingPartIndex(index);
+            };
+            
+            const handleCancelEditPart = () => {
+                setPartName('');
+                setPartWidth('');
+                setPartLength('');
+                setPartQuantity('1');
+                setEditingPartIndex(null);
+            };
 
             const handleAddLumber = () => {
                 if (!lumberName || !lumberWidth || !lumberLength || !lumberQuantity) return;
                 
-                setLumber([...lumber, {
+                const lumberData = {
                     name: lumberName,
                     width: parseFloat(lumberWidth),
                     length: parseFloat(lumberLength),
                     quantity: parseInt(lumberQuantity)
-                }]);
+                };
                 
+                if (editingLumberIndex !== null) {
+                    // Update existing lumber
+                    const updatedLumber = [...lumber];
+                    updatedLumber[editingLumberIndex] = lumberData;
+                    setLumber(updatedLumber);
+                    setEditingLumberIndex(null);
+                } else {
+                    // Add new lumber
+                    setLumber([...lumber, lumberData]);
+                }
+                
+                // Clear form
                 setLumberName('');
                 setLumberWidth('');
                 setLumberLength('');
                 setLumberQuantity('1');
+            };
+            
+            const handleEditLumber = (index) => {
+                const lbr = lumber[index];
+                setLumberName(lbr.name);
+                setLumberWidth(lbr.width.toString());
+                setLumberLength(lbr.length.toString());
+                setLumberQuantity(lbr.quantity.toString());
+                setEditingLumberIndex(index);
+            };
+            
+            const handleCancelEditLumber = () => {
+                setLumberName('');
+                setLumberWidth('');
+                setLumberLength('');
+                setLumberQuantity('1');
+                setEditingLumberIndex(null);
             };
 
             const handleImportPartsCSV = (e) => {
@@ -1315,7 +1381,18 @@
                                 />
                             </div>
                             <div className="form-group">
-                                <button className="btn btn-primary" onClick={handleAddPart}>Add</button>
+                                <button className="btn btn-primary" onClick={handleAddPart}>
+                                    {editingPartIndex !== null ? 'Update' : 'Add'}
+                                </button>
+                                {editingPartIndex !== null && (
+                                    <button 
+                                        className="btn btn-outline" 
+                                        onClick={handleCancelEditPart}
+                                        style={{marginLeft: '0.5rem'}}
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -1336,14 +1413,24 @@
 
                         <div className="parts-list">
                             {parts.map((part, idx) => (
-                                <div key={idx} className="list-item">
+                                <div key={idx} className={`list-item ${editingPartIndex === idx ? 'editing' : ''}`}>
                                     <span>{part.name}: {part.width}" × {part.length}" (qty: {part.quantity})</span>
-                                    <button 
-                                        className="btn btn-danger btn-small"
-                                        onClick={() => setParts(parts.filter((_, i) => i !== idx))}
-                                    >
-                                        Remove
-                                    </button>
+                                    <div className="action-buttons">
+                                        <button 
+                                            className="btn btn-secondary btn-small"
+                                            onClick={() => handleEditPart(idx)}
+                                            disabled={editingPartIndex !== null}
+                                        >
+                                            Edit
+                                        </button>
+                                        <button 
+                                            className="btn btn-danger btn-small"
+                                            onClick={() => setParts(parts.filter((_, i) => i !== idx))}
+                                            disabled={editingPartIndex !== null}
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -1395,7 +1482,18 @@
                                 />
                             </div>
                             <div className="form-group">
-                                <button className="btn btn-primary" onClick={handleAddLumber}>Add</button>
+                                <button className="btn btn-primary" onClick={handleAddLumber}>
+                                    {editingLumberIndex !== null ? 'Update' : 'Add'}
+                                </button>
+                                {editingLumberIndex !== null && (
+                                    <button 
+                                        className="btn btn-outline" 
+                                        onClick={handleCancelEditLumber}
+                                        style={{marginLeft: '0.5rem'}}
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -1416,14 +1514,24 @@
 
                         <div className="lumber-list">
                             {lumber.map((lbr, idx) => (
-                                <div key={idx} className="list-item">
+                                <div key={idx} className={`list-item ${editingLumberIndex === idx ? 'editing' : ''}`}>
                                     <span>{lbr.name}: {lbr.width}" × {lbr.length}" (qty: {lbr.quantity})</span>
-                                    <button 
-                                        className="btn btn-danger btn-small"
-                                        onClick={() => setLumber(lumber.filter((_, i) => i !== idx))}
-                                    >
-                                        Remove
-                                    </button>
+                                    <div className="action-buttons">
+                                        <button 
+                                            className="btn btn-secondary btn-small"
+                                            onClick={() => handleEditLumber(idx)}
+                                            disabled={editingLumberIndex !== null}
+                                        >
+                                            Edit
+                                        </button>
+                                        <button 
+                                            className="btn btn-danger btn-small"
+                                            onClick={() => setLumber(lumber.filter((_, i) => i !== idx))}
+                                            disabled={editingLumberIndex !== null}
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
